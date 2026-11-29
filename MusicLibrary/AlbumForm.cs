@@ -1,17 +1,27 @@
-﻿
-using MusicLibrary.Data.Context;
-using MusicLibrary.Domain.Entities;
-using System.Globalization;
+﻿using MusicLibrary.Domain.Entities;
+using MusicLibrary.Services.Interfaces;
+using System.Linq;
 
 namespace MusicLibrary.UI
 {
     public partial class AlbumForm : Form
     {
-        private readonly string? _albumId;
+        private IAlbumService _albumService = null!;
+        private IArtistService _artistService = null!;
+        private string? _albumId;
 
-        public AlbumForm(Album? album = null)
+        public AlbumForm()
         {
             InitializeComponent();
+            btnSave.Click += btnSave_Click;
+            btnCancel.Click += btnCancel_Click;
+        }
+
+        public AlbumForm(IAlbumService albumService, IArtistService artistService, Album? album = null) : this()
+        {
+            _albumService = albumService;
+            _artistService = artistService;
+
             LoadArtists();
 
             _albumId = album?.AlbumId;
@@ -26,16 +36,11 @@ namespace MusicLibrary.UI
                 txtReleaseDate.Text = album.ReleaseDate;
                 txtTotalTracks.Text = album.TotalTracks?.ToString();
             }
-
-            btnSave.Click += btnSave_Click;
-            btnCancel.Click += btnCancel_Click;
         }
 
         private void LoadArtists()
         {
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
-            var artists = context.Artists
+            var artists = _artistService.GetAllArtists()
                 .OrderBy(a => a.Name)
                 .Select(a => new
                 {
@@ -78,15 +83,15 @@ namespace MusicLibrary.UI
                 totalTracks = value;
             }
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
             string artistId = cmbArtist.SelectedValue.ToString()!;
 
             Album album;
 
             if (_albumId == null)
             {
-                if (context.Albums.Any(a => a.AlbumId == txtAlbumId.Text.Trim()))
+                string newAlbumId = txtAlbumId.Text.Trim();
+
+                if (_albumService.GetAlbumById(newAlbumId) != null)
                 {
                     MessageBox.Show("Альбом із таким ID вже існує.");
                     return;
@@ -94,14 +99,18 @@ namespace MusicLibrary.UI
 
                 album = new Album
                 {
-                    AlbumId = txtAlbumId.Text.Trim()
+                    AlbumId = newAlbumId
                 };
-
-                context.Albums.Add(album);
             }
             else
             {
-                album = context.Albums.First(a => a.AlbumId == _albumId);
+                album = _albumService.GetAlbumById(_albumId)!;
+
+                if (album == null)
+                {
+                    MessageBox.Show("Альбом не знайдено.");
+                    return;
+                }
             }
 
             album.Name = txtName.Text.Trim();
@@ -110,7 +119,10 @@ namespace MusicLibrary.UI
             album.ReleaseDate = txtReleaseDate.Text.Trim();
             album.TotalTracks = totalTracks;
 
-            context.SaveChanges();
+            if (_albumId == null)
+                _albumService.AddAlbum(album);
+            else
+                _albumService.UpdateAlbum(album);
 
             MessageBox.Show("Дані альбому збережено.");
             DialogResult = DialogResult.OK;

@@ -1,5 +1,4 @@
-﻿
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using MusicLibrary.Domain.Entities;
 
 namespace MusicLibrary.Data.Context

@@ -1,9 +1,4 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Windows.Forms;
-using MusicLibrary.Data.Context;
-using MusicLibrary.Data.Import;
+using MusicLibrary.Services.Interfaces;
 using MusicLibrary.UI;
 
 namespace MusicLibrary
@@ -11,12 +6,37 @@ namespace MusicLibrary
     public partial class Form1 : Form
     {
         private readonly HashSet<string> _loadedTabs = new HashSet<string>();
+        private ITrackService _trackService = null!;
+        private IAlbumService _albumService = null!;
+        private IArtistService _artistService = null!;
+        private ITrackArtistService _trackArtistService = null!;
+        private IAudioFeaturesService _audioFeaturesService = null!;
+        private ILyricsFeaturesService _lyricsFeaturesService = null!;
+        private IMusicDataImportService _musicDataImportService = null!;
 
         public Form1()
         {
             InitializeComponent();
             ApplySpotifyStyle();
             tabControlMain.SelectedIndexChanged += tabControlMain_SelectedIndexChanged;
+        }
+        public Form1(
+            ITrackService trackService,
+            IAlbumService albumService,
+            IArtistService artistService,
+            ITrackArtistService trackArtistService,
+            IAudioFeaturesService audioFeaturesService,
+            ILyricsFeaturesService lyricsFeaturesService,
+            IMusicDataImportService musicDataImportService) : this()
+        {
+            _trackService = trackService;
+            _albumService = albumService;
+            _artistService = artistService;
+            _trackArtistService = trackArtistService;
+            _audioFeaturesService = audioFeaturesService;
+            _lyricsFeaturesService = lyricsFeaturesService;
+            _musicDataImportService = musicDataImportService;
+
             LoadSelectedTab();
         }
 
@@ -79,13 +99,18 @@ namespace MusicLibrary
             if (filePath == null)
                 return;
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-            var importer = new MusicDataImporter();
-            importer.ImportArtists(context, filePath);
+            try
+            {
+                _musicDataImportService.ImportArtists(filePath);
 
-            LoadArtists();
-            _loadedTabs.Add("tabPage3");
-            MessageBox.Show("Виконавців успішно імпортовано!");
+                LoadArtists();
+                _loadedTabs.Add("tabPage3");
+                MessageBox.Show("Виконавців успішно імпортовано!");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Помилка імпорту виконавців: " + ex.Message);
+            }
         }
 
         private void btnImportAlbums_Click(object sender, EventArgs e)
@@ -95,13 +120,18 @@ namespace MusicLibrary
             if (filePath == null)
                 return;
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-            var importer = new MusicDataImporter();
-            importer.ImportAlbums(context, filePath);
+            try
+            {
+                _musicDataImportService.ImportAlbums(filePath);
 
-            LoadAlbums();
-            _loadedTabs.Add("tabPage2");
-            MessageBox.Show("Альбоми успішно імпортовано!");
+                LoadAlbums();
+                _loadedTabs.Add("tabPage2");
+                MessageBox.Show("Альбоми успішно імпортовано!");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Помилка імпорту альбомів: " + ex.Message);
+            }
         }
 
         private void btnImportTracks_Click(object sender, EventArgs e)
@@ -111,24 +141,34 @@ namespace MusicLibrary
             if (filePath == null)
                 return;
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-            var importer = new MusicDataImporter();
-            importer.ImportTracks(context, filePath);
+            try
+            {
+                _musicDataImportService.ImportTracks(filePath);
 
-            LoadTracks();
-            _loadedTabs.Add("tabPage1");
-            MessageBox.Show("Треки успішно імпортовано!");
+                LoadTracks();
+                _loadedTabs.Add("tabPage1");
+                MessageBox.Show("Треки успішно імпортовано!");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Помилка імпорту треків: " + ex.Message);
+            }
         }
 
         private void btnImportTrackArtists_Click(object sender, EventArgs e)
         {
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-            var importer = new MusicDataImporter();
-            importer.ImportTrackArtists(context);
+            try
+            {
+                _musicDataImportService.ImportTrackArtists();
 
-            LoadTrackArtists();
-            _loadedTabs.Add("tabPage4");
-            MessageBox.Show("Зв'язки між треками та виконавцями успішно створено!");
+                LoadTrackArtists();
+                _loadedTabs.Add("tabPage4");
+                MessageBox.Show("Зв'язки між треками та виконавцями успішно створено!");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Помилка імпорту зв'язків: " + ex.Message);
+            }
         }
 
 
@@ -144,10 +184,7 @@ namespace MusicLibrary
 
             try
             {
-                using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-                var importer = new MusicDataImporter();
-
-                importer.ImportAudioFeatures(context, filePath);
+                _musicDataImportService.ImportAudioFeatures(filePath);
 
                 LoadAudioFeatures();
                 _loadedTabs.Add("tabPage5");
@@ -165,7 +202,6 @@ namespace MusicLibrary
             }
         }
 
-
         private void btnImportLyricsFeatures_Click(object sender, EventArgs e)
         {
             string? filePath = SelectCsvFile();
@@ -173,20 +209,23 @@ namespace MusicLibrary
             if (filePath == null)
                 return;
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-            var importer = new MusicDataImporter();
-            importer.ImportLyricsFeatures(context, filePath);
+            try
+            {
+                _musicDataImportService.ImportLyricsFeatures(filePath);
 
-            LoadLyricsFeatures();
-            _loadedTabs.Add("tabPage6");
-            MessageBox.Show("Імпорт Lyrics Features завершено!");
+                LoadLyricsFeatures();
+                _loadedTabs.Add("tabPage6");
+                MessageBox.Show("Імпорт Lyrics Features завершено!");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Помилка імпорту Lyrics Features: " + ex.Message);
+            }
         }
 
         private void LoadTracks()
         {
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
-            var tracks = context.Tracks
+            var tracks = _trackService.GetAllTracks()
                 .Select(t => new
                 {
                     t.TrackId,
@@ -210,13 +249,9 @@ namespace MusicLibrary
                 return;
             }
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
             var search = searchText.Trim().ToLower();
 
-            var tracks = context.Tracks
-                .Where(t => t.Name != null && t.Name.ToLower().Contains(search))
-                .AsEnumerable()
+            var tracks = _trackService.SearchTracks(search)
                 .OrderBy(t => t.Name!.ToLower() == search ? 0 : t.Name!.ToLower().StartsWith(search) ? 1 : 2)
                 .Select(t => new
                 {
@@ -251,9 +286,7 @@ namespace MusicLibrary
 
         private void LoadAlbums()
         {
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
-            var albums = context.Albums
+            var albums = _albumService.GetAllAlbums()
                 .Select(a => new
                 {
                     a.AlbumId,
@@ -276,13 +309,9 @@ namespace MusicLibrary
                 return;
             }
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
             var search = searchText.Trim().ToLower();
 
-            var albums = context.Albums
-                .Where(a => a.Name.ToLower().Contains(search))
-                .AsEnumerable()
+            var albums = _albumService.SearchAlbums(search)
                 .OrderBy(a => a.Name.ToLower() == search ? 0 : a.Name.ToLower().StartsWith(search) ? 1 : 2)
                 .Select(a => new
                 {
@@ -310,9 +339,7 @@ namespace MusicLibrary
 
         private void LoadArtists()
         {
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
-            var artists = context.Artists
+            var artists = _artistService.GetAllArtists()
                 .Select(a => new
                 {
                     a.ArtistId,
@@ -334,13 +361,9 @@ namespace MusicLibrary
                 return;
             }
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
             var search = searchText.Trim().ToLower();
 
-            var artists = context.Artists
-                .Where(a => a.Name != null && a.Name.ToLower().Contains(search))
-                .AsEnumerable()
+            var artists = _artistService.SearchArtists(search)
                 .OrderBy(a => a.Name!.ToLower() == search ? 0 : a.Name!.ToLower().StartsWith(search) ? 1 : 2)
                 .Select(a => new
                 {
@@ -367,9 +390,7 @@ namespace MusicLibrary
 
         private void LoadTrackArtists()
         {
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
-            var trackArtists = context.TrackArtists
+            var trackArtists = _trackArtistService.GetAll()
                 .Select(ta => new
                 {
                     ta.TrackId,
@@ -388,12 +409,11 @@ namespace MusicLibrary
                 return;
             }
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
             var search = searchText.Trim().ToLower();
 
-            var trackArtists = context.TrackArtists
-                .Where(ta => ta.TrackId.ToLower().Contains(search) || ta.ArtistId.ToLower().Contains(search))
+            var trackArtists = _trackArtistService.GetAll()
+                .Where(ta => ta.TrackId.ToLower().Contains(search) ||
+                             ta.ArtistId.ToLower().Contains(search))
                 .Select(ta => new
                 {
                     ta.TrackId,
@@ -416,9 +436,7 @@ namespace MusicLibrary
 
         private void LoadAudioFeatures()
         {
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
-            var features = context.AudioFeatures
+            var features = _audioFeaturesService.GetAll()
                 .Select(f => new
                 {
                     f.TrackId,
@@ -445,11 +463,9 @@ namespace MusicLibrary
                 return;
             }
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
             var search = searchText.Trim().ToLower();
 
-            var features = context.AudioFeatures
+            var features = _audioFeaturesService.GetAll()
                 .Where(f => f.TrackId.ToLower().Contains(search))
                 .Select(f => new
                 {
@@ -481,9 +497,7 @@ namespace MusicLibrary
 
         private void LoadLyricsFeatures()
         {
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
-            var features = context.LyricsFeatures
+            var features = _lyricsFeaturesService.GetAll()
                 .Select(f => new
                 {
                     f.TrackId,
@@ -507,11 +521,9 @@ namespace MusicLibrary
                 return;
             }
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
             var search = searchText.Trim().ToLower();
 
-            var features = context.LyricsFeatures
+            var features = _lyricsFeaturesService.GetAll()
                 .Where(f => f.TrackId.ToLower().Contains(search))
                 .Select(f => new
                 {
@@ -540,7 +552,7 @@ namespace MusicLibrary
 
         private void btnAddTrack_Click(object sender, EventArgs e)
         {
-            using var form = new TrackForm();
+            using var form = new TrackForm(_trackService, _albumService);
 
             if (form.ShowDialog(this) == DialogResult.OK)
                 SearchTracks(txtSearchTrack.Text);
@@ -562,8 +574,7 @@ namespace MusicLibrary
                 return;
             }
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-            var track = context.Tracks.FirstOrDefault(t => t.TrackId == trackId);
+            var track = _trackService.GetTrackById(trackId);
 
             if (track == null)
             {
@@ -571,7 +582,7 @@ namespace MusicLibrary
                 return;
             }
 
-            using var form = new TrackForm(track);
+            using var form = new TrackForm(_trackService, _albumService, track);
 
             if (form.ShowDialog(this) == DialogResult.OK)
                 SearchTracks(txtSearchTrack.Text);
@@ -602,25 +613,21 @@ namespace MusicLibrary
             if (result != DialogResult.Yes)
                 return;
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-            var track = context.Tracks.FirstOrDefault(t => t.TrackId == trackId);
-
-            if (track == null)
+            try
             {
-                MessageBox.Show("Трек не знайдено.");
-                return;
+                _trackService.DeleteTrack(trackId);
+                SearchTracks(txtSearchTrack.Text);
+                MessageBox.Show("Трек успішно видалено.");
             }
-
-            context.Tracks.Remove(track);
-            context.SaveChanges();
-
-            SearchTracks(txtSearchTrack.Text);
-            MessageBox.Show("Трек успішно видалено.");
+            catch (Exception ex)
+            {
+                MessageBox.Show("Не вдалося видалити трек: " + ex.Message);
+            }
         }
 
         private void btnAddAlbum_Click(object sender, EventArgs e)
         {
-            using var form = new AlbumForm();
+            using var form = new AlbumForm(_albumService, _artistService);
 
             if (form.ShowDialog(this) == DialogResult.OK)
                 SearchAlbums(txtSearchAlbum.Text);
@@ -642,8 +649,7 @@ namespace MusicLibrary
                 return;
             }
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-            var album = context.Albums.FirstOrDefault(a => a.AlbumId == albumId);
+            var album = _albumService.GetAlbumById(albumId);
 
             if (album == null)
             {
@@ -651,7 +657,7 @@ namespace MusicLibrary
                 return;
             }
 
-            using var form = new AlbumForm(album);
+            using var form = new AlbumForm(_albumService, _artistService, album);
 
             if (form.ShowDialog(this) == DialogResult.OK)
                 SearchAlbums(txtSearchAlbum.Text);
@@ -665,32 +671,11 @@ namespace MusicLibrary
                 return;
             }
 
-            var albumId = dgvAlbums.CurrentRow.Cells["AlbumId"].Value?.ToString();
+            string? albumId = dgvAlbums.CurrentRow.Cells["AlbumId"].Value?.ToString();
 
             if (string.IsNullOrWhiteSpace(albumId))
             {
                 MessageBox.Show("Не вдалося отримати ID альбому.");
-                return;
-            }
-
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-            var album = context.Albums.FirstOrDefault(a => a.AlbumId == albumId);
-
-            if (album == null)
-            {
-                MessageBox.Show("Альбом не знайдено.");
-                return;
-            }
-
-            bool hasTracks = context.Tracks.Any(t => t.AlbumId == albumId);
-
-            if (hasTracks)
-            {
-                MessageBox.Show(
-                    "Неможливо видалити цей альбом, оскільки до нього прив'язані треки.\nСпочатку потрібно змінити альбом для цих треків або видалити їх.",
-                    "Видалення неможливе",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
                 return;
             }
 
@@ -703,16 +688,21 @@ namespace MusicLibrary
             if (result != DialogResult.Yes)
                 return;
 
-            context.Albums.Remove(album);
-            context.SaveChanges();
-
-            SearchAlbums(txtSearchAlbum.Text);
-            MessageBox.Show("Альбом успішно видалено.");
+            try
+            {
+                _albumService.DeleteAlbum(albumId);
+                SearchAlbums(txtSearchAlbum.Text);
+                MessageBox.Show("Альбом успішно видалено.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Не вдалося видалити альбом: " + ex.Message);
+            }
         }
 
         private void btnAddArtist_Click(object sender, EventArgs e)
         {
-            using var form = new ArtistForm();
+            using var form = new ArtistForm(_artistService);
 
             if (form.ShowDialog(this) == DialogResult.OK)
                 SearchArtists(txtSearchArtist.Text);
@@ -734,8 +724,7 @@ namespace MusicLibrary
                 return;
             }
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-            var artist = context.Artists.FirstOrDefault(a => a.ArtistId == artistId);
+            var artist = _artistService.GetArtistById(artistId);
 
             if (artist == null)
             {
@@ -743,11 +732,12 @@ namespace MusicLibrary
                 return;
             }
 
-            using var form = new ArtistForm(artist);
+            using var form = new ArtistForm(_artistService, artist);
 
             if (form.ShowDialog(this) == DialogResult.OK)
                 SearchArtists(txtSearchArtist.Text);
         }
+
 
         private void btnDeleteArtist_Click(object sender, EventArgs e)
         {
@@ -757,33 +747,11 @@ namespace MusicLibrary
                 return;
             }
 
-            var artistId = dgvArtists.CurrentRow.Cells["ArtistId"].Value?.ToString();
+            string? artistId = dgvArtists.CurrentRow.Cells["ArtistId"].Value?.ToString();
 
             if (string.IsNullOrWhiteSpace(artistId))
             {
                 MessageBox.Show("Не вдалося отримати ID виконавця.");
-                return;
-            }
-
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-            var artist = context.Artists.FirstOrDefault(a => a.ArtistId == artistId);
-
-            if (artist == null)
-            {
-                MessageBox.Show("Виконавця не знайдено.");
-                return;
-            }
-
-            bool hasAlbums = context.Albums.Any(a => a.ArtistId == artistId);
-            bool hasTrackLinks = context.TrackArtists.Any(ta => ta.ArtistId == artistId);
-
-            if (hasAlbums || hasTrackLinks)
-            {
-                MessageBox.Show(
-                    "Неможливо видалити виконавця, оскільки з ним пов'язані альбоми або треки.",
-                    "Видалення неможливе",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
                 return;
             }
 
@@ -796,16 +764,25 @@ namespace MusicLibrary
             if (result != DialogResult.Yes)
                 return;
 
-            context.Artists.Remove(artist);
-            context.SaveChanges();
-
-            SearchArtists(txtSearchArtist.Text);
-            MessageBox.Show("Виконавця успішно видалено.");
+            try
+            {
+                _artistService.DeleteArtist(artistId);
+                SearchArtists(txtSearchArtist.Text);
+                MessageBox.Show("Виконавця успішно видалено.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Не вдалося видалити виконавця: " + ex.Message);
+            }
         }
+
 
         private void btnAddTrackArtist_Click(object sender, EventArgs e)
         {
-            using var form = new TrackArtistForm();
+            using var form = new TrackArtistForm(
+            _trackArtistService,
+            _trackService,
+            _artistService);
 
             if (form.ShowDialog(this) == DialogResult.OK)
                 LoadTrackArtists();
@@ -828,11 +805,17 @@ namespace MusicLibrary
                 return;
             }
 
-            using var form = new TrackArtistForm(trackId, artistId);
+            using var form = new TrackArtistForm(
+            _trackArtistService,
+            _trackService,
+            _artistService,
+            trackId,
+            artistId);
 
             if (form.ShowDialog(this) == DialogResult.OK)
                 LoadTrackArtists();
         }
+
 
         private void btnDeleteTrackArtist_Click(object sender, EventArgs e)
         {
@@ -851,16 +834,6 @@ namespace MusicLibrary
                 return;
             }
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-            var trackArtist = context.TrackArtists.FirstOrDefault(ta =>
-                ta.TrackId == trackId && ta.ArtistId == artistId);
-
-            if (trackArtist == null)
-            {
-                MessageBox.Show("Зв'язок не знайдено.");
-                return;
-            }
-
             var result = MessageBox.Show(
                 "Ви дійсно хочете видалити цей зв'язок?",
                 "Підтвердження видалення",
@@ -870,16 +843,30 @@ namespace MusicLibrary
             if (result != DialogResult.Yes)
                 return;
 
-            context.TrackArtists.Remove(trackArtist);
-            context.SaveChanges();
+            try
+            {
+                var relation = _trackArtistService.GetAll()
+                    .FirstOrDefault(ta => ta.TrackId == trackId && ta.ArtistId == artistId);
 
-            LoadTrackArtists();
-            MessageBox.Show("Зв'язок успішно видалено.");
+                if (relation == null)
+                {
+                    MessageBox.Show("Зв'язок не знайдено.");
+                    return;
+                }
+
+                _trackArtistService.Delete(relation);
+                SearchTrackArtists(txtSearchTrackArtist.Text);
+                MessageBox.Show("Зв'язок успішно видалено.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Не вдалося видалити зв'язок: " + ex.Message);
+            }
         }
 
         private void btnAddAudioFeatures_Click(object sender, EventArgs e)
         {
-            using var form = new AudioFeaturesForm();
+            using var form = new AudioFeaturesForm(_audioFeaturesService, _trackService);
 
             if (form.ShowDialog(this) == DialogResult.OK)
                 LoadAudioFeatures();
@@ -901,7 +888,7 @@ namespace MusicLibrary
                 return;
             }
 
-            using var form = new AudioFeaturesForm(trackId);
+            using var form = new AudioFeaturesForm(_audioFeaturesService, _trackService, trackId);
 
             if (form.ShowDialog(this) == DialogResult.OK)
                 LoadAudioFeatures();
@@ -923,15 +910,6 @@ namespace MusicLibrary
                 return;
             }
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-            var features = context.AudioFeatures.FirstOrDefault(a => a.TrackId == trackId);
-
-            if (features == null)
-            {
-                MessageBox.Show("Аудіохарактеристики не знайдено.");
-                return;
-            }
-
             var result = MessageBox.Show(
                 "Ви дійсно хочете видалити аудіохарактеристики цього треку?",
                 "Підтвердження видалення",
@@ -941,16 +919,23 @@ namespace MusicLibrary
             if (result != DialogResult.Yes)
                 return;
 
-            context.AudioFeatures.Remove(features);
-            context.SaveChanges();
-
-            LoadAudioFeatures();
-            MessageBox.Show("Аудіохарактеристики успішно видалено.");
+            try
+            {
+                _audioFeaturesService.Delete(trackId);
+                LoadAudioFeatures();
+                MessageBox.Show("Аудіохарактеристики успішно видалено.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Не вдалося видалити аудіохарактеристики: " + ex.Message);
+            }
         }
 
         private void btnAddLyricsFeatures_Click(object sender, EventArgs e)
         {
-            using var form = new LyricsFeaturesForm();
+            using var form = new LyricsFeaturesForm(
+            _lyricsFeaturesService,
+            _trackService);
 
             if (form.ShowDialog(this) == DialogResult.OK)
                 LoadLyricsFeatures();
@@ -972,7 +957,10 @@ namespace MusicLibrary
                 return;
             }
 
-            using var form = new LyricsFeaturesForm(trackId);
+            using var form = new LyricsFeaturesForm(
+            _lyricsFeaturesService,
+            _trackService,
+            trackId);
 
             if (form.ShowDialog(this) == DialogResult.OK)
                 LoadLyricsFeatures();
@@ -994,15 +982,6 @@ namespace MusicLibrary
                 return;
             }
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-            var features = context.LyricsFeatures.FirstOrDefault(a => a.TrackId == trackId);
-
-            if (features == null)
-            {
-                MessageBox.Show("Текстові характеристики не знайдено.");
-                return;
-            }
-
             var result = MessageBox.Show(
                 "Ви дійсно хочете видалити текстові характеристики цього треку?",
                 "Підтвердження видалення",
@@ -1012,11 +991,16 @@ namespace MusicLibrary
             if (result != DialogResult.Yes)
                 return;
 
-            context.LyricsFeatures.Remove(features);
-            context.SaveChanges();
-
-            LoadLyricsFeatures();
-            MessageBox.Show("Текстові характеристики успішно видалено.");
+            try
+            {
+                _lyricsFeaturesService.Delete(trackId);
+                LoadLyricsFeatures();
+                MessageBox.Show("Текстові характеристики успішно видалено.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Не вдалося видалити текстові характеристики: " + ex.Message);
+            }
         }
 
         private void ApplySpotifyStyle()
@@ -1041,8 +1025,8 @@ namespace MusicLibrary
             tabControlMain.DrawMode = TabDrawMode.Normal;
             tabControlMain.SizeMode = TabSizeMode.Normal;
 
-            dgvTracks.Dock = DockStyle.Fill;
-
+            dgvTracks.Dock = DockStyle.None;
+            dgvTracks.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             foreach (TabPage page in tabControlMain.TabPages)
             {
                 page.BackColor = background;

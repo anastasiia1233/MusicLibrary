@@ -1,15 +1,23 @@
-﻿using MusicLibrary.Data.Context;
-using MusicLibrary.Domain.Entities;
+﻿using MusicLibrary.Domain.Entities;
+using MusicLibrary.Services.Interfaces;
 
 namespace MusicLibrary.UI
 {
     public partial class ArtistForm : Form
     {
-        private readonly string? _artistId;
+        private IArtistService _artistService = null!;
+        private string? _artistId;
 
-        public ArtistForm(Artist? artist = null)
+        public ArtistForm()
         {
             InitializeComponent();
+            btnSave.Click += btnSave_Click;
+            btnCancel.Click += btnCancel_Click;
+        }
+
+        public ArtistForm(IArtistService artistService, Artist? artist = null) : this()
+        {
+            _artistService = artistService;
 
             _artistId = artist?.ArtistId;
 
@@ -22,9 +30,6 @@ namespace MusicLibrary.UI
                 txtFollowers.Text = artist.Followers?.ToString();
                 txtGenres.Text = artist.Genres;
             }
-
-            btnSave.Click += btnSave_Click;
-            btnCancel.Click += btnCancel_Click;
         }
 
         private void btnSave_Click(object? sender, EventArgs e)
@@ -61,13 +66,13 @@ namespace MusicLibrary.UI
                 followers = value;
             }
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
             Artist artist;
 
             if (_artistId == null)
             {
-                if (context.Artists.Any(a => a.ArtistId == txtArtistId.Text.Trim()))
+                string newArtistId = txtArtistId.Text.Trim();
+
+                if (_artistService.GetArtistById(newArtistId) != null)
                 {
                     MessageBox.Show("Виконавець із таким ID вже існує.");
                     return;
@@ -75,14 +80,12 @@ namespace MusicLibrary.UI
 
                 artist = new Artist
                 {
-                    ArtistId = txtArtistId.Text.Trim()
+                    ArtistId = newArtistId
                 };
-
-                context.Artists.Add(artist);
             }
             else
             {
-                artist = context.Artists.FirstOrDefault(a => a.ArtistId == _artistId)!;
+                artist = _artistService.GetArtistById(_artistId)!;
 
                 if (artist == null)
                 {
@@ -96,7 +99,10 @@ namespace MusicLibrary.UI
             artist.Followers = followers;
             artist.Genres = string.IsNullOrWhiteSpace(txtGenres.Text) ? null : txtGenres.Text.Trim();
 
-            context.SaveChanges();
+            if (_artistId == null)
+                _artistService.AddArtist(artist);
+            else
+                _artistService.UpdateArtist(artist);
 
             MessageBox.Show("Дані виконавця збережено.");
             DialogResult = DialogResult.OK;

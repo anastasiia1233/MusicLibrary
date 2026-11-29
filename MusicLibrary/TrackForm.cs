@@ -1,18 +1,28 @@
-﻿
-using MusicLibrary.Data.Context;
-using MusicLibrary.Domain.Entities;
+﻿using MusicLibrary.Domain.Entities;
+using MusicLibrary.Services.Interfaces;
 using System.Globalization;
-using System.Xml.Linq;
+using System.Linq;
 
 namespace MusicLibrary.UI
 {
     public partial class TrackForm : Form
     {
-        private readonly string? _trackId;
+        private ITrackService _trackService = null!;
+        private IAlbumService _albumService = null!;
+        private string? _trackId;
 
-        public TrackForm(Track? track = null)
+        public TrackForm()
         {
             InitializeComponent();
+            btnSave.Click += btnSave_Click;
+            btnCancel.Click += btnCancel_Click;
+        }
+
+        public TrackForm(ITrackService trackService, IAlbumService albumService, Track? track = null) : this()
+        {
+            _trackService = trackService;
+            _albumService = albumService;
+
             LoadAlbums();
 
             _trackId = track?.TrackId;
@@ -28,16 +38,11 @@ namespace MusicLibrary.UI
                 txtDanceability.Text = track.Danceability?.ToString(CultureInfo.CurrentCulture);
                 txtEnergy.Text = track.Energy?.ToString(CultureInfo.CurrentCulture);
             }
-
-            btnSave.Click += btnSave_Click;
-            btnCancel.Click += btnCancel_Click;
         }
 
         private void LoadAlbums()
         {
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
-            var albums = context.Albums
+            var albums = _albumService.GetAllAlbums()
                 .OrderBy(a => a.Name)
                 .Select(a => new
                 {
@@ -116,15 +121,15 @@ namespace MusicLibrary.UI
                 energy = value;
             }
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
             string albumId = cmbAlbum.SelectedValue.ToString()!;
 
             Track track;
 
             if (_trackId == null)
             {
-                if (context.Tracks.Any(t => t.TrackId == txtTrackId.Text.Trim()))
+                string newTrackId = txtTrackId.Text.Trim();
+
+                if (_trackService.GetTrackById(newTrackId) != null)
                 {
                     MessageBox.Show("Трек із таким ID вже існує.");
                     return;
@@ -132,14 +137,18 @@ namespace MusicLibrary.UI
 
                 track = new Track
                 {
-                    TrackId = txtTrackId.Text.Trim()
+                    TrackId = newTrackId
                 };
-
-                context.Tracks.Add(track);
             }
             else
             {
-                track = context.Tracks.First(t => t.TrackId == _trackId);
+                track = _trackService.GetTrackById(_trackId)!;
+
+                if (track == null)
+                {
+                    MessageBox.Show("Трек не знайдено.");
+                    return;
+                }
             }
 
             track.Name = txtName.Text.Trim();
@@ -149,7 +158,10 @@ namespace MusicLibrary.UI
             track.Danceability = danceability;
             track.Energy = energy;
 
-            context.SaveChanges();
+            if (_trackId == null)
+                _trackService.AddTrack(track);
+            else
+                _trackService.UpdateTrack(track);
 
             MessageBox.Show("Дані треку збережено.");
             DialogResult = DialogResult.OK;

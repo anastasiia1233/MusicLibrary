@@ -83,12 +83,12 @@
             tabPage6 = new TabPage();
             dgvLyricsFeatures = new DataGridView();
             panel1 = new Panel();
+            btnEditLyricsFeatures = new Button();
+            btnAddLyricsFeatures = new Button();
             btnClearLyricsFeatures = new Button();
             btnDeleteLyricsFeatures = new Button();
             button15 = new Button();
             txtSearchLyricsFeatures = new TextBox();
-            btnEditLyricsFeatures = new Button();
-            btnAddLyricsFeatures = new Button();
             tabControlMain.SuspendLayout();
             tabPage1.SuspendLayout();
             panel2.SuspendLayout();
@@ -524,7 +524,7 @@
             btnEditTrackArtist.TabIndex = 15;
             btnEditTrackArtist.Text = "Редагувати";
             btnEditTrackArtist.UseVisualStyleBackColor = true;
-            this.btnEditTrackArtist.Click += new System.EventHandler(this.btnEditTrackArtist_Click);
+            btnEditTrackArtist.Click += btnEditTrackArtist_Click;
             // 
             // btnAddTrackArtist
             // 
@@ -534,7 +534,7 @@
             btnAddTrackArtist.TabIndex = 14;
             btnAddTrackArtist.Text = "Додати";
             btnAddTrackArtist.UseVisualStyleBackColor = true;
-            this.btnAddTrackArtist.Click += new System.EventHandler(this.btnAddTrackArtist_Click);
+            btnAddTrackArtist.Click += btnAddTrackArtist_Click;
             // 
             // btnClearSearchTrackArtist
             // 
@@ -554,7 +554,7 @@
             btnDeleteTrackArtist.TabIndex = 6;
             btnDeleteTrackArtist.Text = "Видалити";
             btnDeleteTrackArtist.UseVisualStyleBackColor = true;
-            this.btnDeleteTrackArtist.Click += new System.EventHandler(this.btnDeleteTrackArtist_Click);
+            btnDeleteTrackArtist.Click += btnDeleteTrackArtist_Click;
             // 
             // button9
             // 
@@ -726,6 +726,26 @@
             panel1.Size = new Size(792, 93);
             panel1.TabIndex = 9;
             // 
+            // btnEditLyricsFeatures
+            // 
+            btnEditLyricsFeatures.Location = new Point(108, 51);
+            btnEditLyricsFeatures.Name = "btnEditLyricsFeatures";
+            btnEditLyricsFeatures.Size = new Size(94, 29);
+            btnEditLyricsFeatures.TabIndex = 19;
+            btnEditLyricsFeatures.Text = "Редагувати";
+            btnEditLyricsFeatures.UseVisualStyleBackColor = true;
+            btnEditLyricsFeatures.Click += btnEditLyricsFeatures_Click;
+            // 
+            // btnAddLyricsFeatures
+            // 
+            btnAddLyricsFeatures.Location = new Point(8, 51);
+            btnAddLyricsFeatures.Name = "btnAddLyricsFeatures";
+            btnAddLyricsFeatures.Size = new Size(94, 29);
+            btnAddLyricsFeatures.TabIndex = 18;
+            btnAddLyricsFeatures.Text = "Додати";
+            btnAddLyricsFeatures.UseVisualStyleBackColor = true;
+            btnAddLyricsFeatures.Click += btnAddLyricsFeatures_Click;
+            // 
             // btnClearLyricsFeatures
             // 
             btnClearLyricsFeatures.Location = new Point(353, 16);
@@ -763,26 +783,6 @@
             txtSearchLyricsFeatures.Size = new Size(162, 27);
             txtSearchLyricsFeatures.TabIndex = 3;
             txtSearchLyricsFeatures.TextChanged += txtSearchLyricsFeatures_TextChanged;
-            // 
-            // btnEditLyricsFeatures
-            // 
-            btnEditLyricsFeatures.Location = new Point(108, 51);
-            btnEditLyricsFeatures.Name = "btnEditLyricsFeatures";
-            btnEditLyricsFeatures.Size = new Size(94, 29);
-            btnEditLyricsFeatures.TabIndex = 19;
-            btnEditLyricsFeatures.Text = "Редагувати";
-            btnEditLyricsFeatures.UseVisualStyleBackColor = true;
-            btnEditLyricsFeatures.Click += btnEditLyricsFeatures_Click;
-            // 
-            // btnAddLyricsFeatures
-            // 
-            btnAddLyricsFeatures.Location = new Point(8, 51);
-            btnAddLyricsFeatures.Name = "btnAddLyricsFeatures";
-            btnAddLyricsFeatures.Size = new Size(94, 29);
-            btnAddLyricsFeatures.TabIndex = 18;
-            btnAddLyricsFeatures.Text = "Додати";
-            btnAddLyricsFeatures.UseVisualStyleBackColor = true;
-            btnAddLyricsFeatures.Click += btnAddLyricsFeatures_Click;
             // 
             // Form1
             // 

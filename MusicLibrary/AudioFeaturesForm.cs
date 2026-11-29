@@ -1,17 +1,31 @@
-﻿using MusicLibrary.Data.Context;
-using MusicLibrary.Domain.Entities;
+﻿using MusicLibrary.Domain.Entities;
+using MusicLibrary.Services.Interfaces;
 using System.Reflection;
+using System.Globalization;
 
 namespace MusicLibrary.UI
 {
     public partial class AudioFeaturesForm : Form
     {
-        private readonly string? _trackId;
-        private readonly bool _isEdit;
+        private IAudioFeaturesService _audioFeaturesService = null!;
+        private ITrackService _trackService = null!;
+        private string? _trackId;
+        private bool _isEdit;
 
-        public AudioFeaturesForm(string? trackId = null)
+        public AudioFeaturesForm()
         {
             InitializeComponent();
+            btnSave.Click += btnSave_Click;
+            btnCancel.Click += btnCancel_Click;
+        }
+
+        public AudioFeaturesForm(
+            IAudioFeaturesService audioFeaturesService,
+            ITrackService trackService,
+            string? trackId = null) : this()
+        {
+            _audioFeaturesService = audioFeaturesService;
+            _trackService = trackService;
 
             _trackId = trackId;
             _isEdit = trackId != null;
@@ -28,16 +42,11 @@ namespace MusicLibrary.UI
             {
                 LoadEmptyFeatures();
             }
-
-            btnSave.Click += btnSave_Click;
-            btnCancel.Click += btnCancel_Click;
         }
 
         private void LoadTracks()
         {
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
-            var tracks = context.Tracks
+            var tracks = _trackService.GetAllTracks()
                 .OrderBy(t => t.Name)
                 .Select(t => new { t.TrackId, t.Name })
                 .ToList();
@@ -74,9 +83,7 @@ namespace MusicLibrary.UI
 
         private void LoadFeatures()
         {
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
-            var features = context.AudioFeatures.FirstOrDefault(a => a.TrackId == _trackId);
+            var features = _audioFeaturesService.GetByTrackId(_trackId!);
 
             if (features == null)
             {
@@ -117,9 +124,7 @@ namespace MusicLibrary.UI
 
             string trackId = cmbTrack.SelectedValue.ToString()!;
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
-            AudioFeatures? features = context.AudioFeatures.FirstOrDefault(a => a.TrackId == trackId);
+            AudioFeatures? features = _audioFeaturesService.GetByTrackId(trackId);
 
             if (!_isEdit && features != null)
             {
@@ -136,7 +141,6 @@ namespace MusicLibrary.UI
             if (features == null)
             {
                 features = new AudioFeatures { TrackId = trackId };
-                context.AudioFeatures.Add(features);
             }
 
             foreach (DataGridViewRow row in dgvFeatures.Rows)
@@ -145,23 +149,23 @@ namespace MusicLibrary.UI
                 string textValue = row.Cells["FeatureValue"].Value?.ToString() ?? "";
 
                 if (string.IsNullOrWhiteSpace(textValue))
-                {
                     continue;
-                }
 
-                if (!double.TryParse(textValue, System.Globalization.NumberStyles.Float,
-                    System.Globalization.CultureInfo.InvariantCulture, out double value))
+                if (!double.TryParse(textValue, NumberStyles.Float,
+                    CultureInfo.InvariantCulture, out double value))
                 {
                     MessageBox.Show($"Некоректне значення для {propertyName}.");
                     return;
                 }
 
                 var property = typeof(AudioFeatures).GetProperty(propertyName);
-
                 property?.SetValue(features, value);
             }
 
-            context.SaveChanges();
+            if (_isEdit)
+                _audioFeaturesService.Update(features);
+            else
+                _audioFeaturesService.Add(features);
 
             MessageBox.Show("Аудіохарактеристики збережено.");
             DialogResult = DialogResult.OK;

@@ -1,17 +1,30 @@
-﻿using MusicLibrary.Data.Context;
-using MusicLibrary.Domain.Entities;
+﻿using MusicLibrary.Domain.Entities;
+using MusicLibrary.Services.Interfaces;
 using System.Globalization;
 
 namespace MusicLibrary.UI
 {
     public partial class LyricsFeaturesForm : Form
     {
-        private readonly string? _trackId;
-        private readonly bool _isEdit;
+        private ILyricsFeaturesService _lyricsFeaturesService = null!;
+        private ITrackService _trackService = null!;
+        private string? _trackId;
+        private bool _isEdit;
 
-        public LyricsFeaturesForm(string? trackId = null)
+        public LyricsFeaturesForm()
         {
             InitializeComponent();
+            btnSave.Click += btnSave_Click;
+            btnCancel.Click += btnCancel_Click;
+        }
+
+        public LyricsFeaturesForm(
+            ILyricsFeaturesService lyricsFeaturesService,
+            ITrackService trackService,
+            string? trackId = null) : this()
+        {
+            _lyricsFeaturesService = lyricsFeaturesService;
+            _trackService = trackService;
 
             _trackId = trackId;
             _isEdit = trackId != null;
@@ -24,16 +37,11 @@ namespace MusicLibrary.UI
                 cmbTrack.Enabled = false;
                 LoadFeatures();
             }
-
-            btnSave.Click += btnSave_Click;
-            btnCancel.Click += btnCancel_Click;
         }
 
         private void LoadTracks()
         {
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
-            var tracks = context.Tracks
+            var tracks = _trackService.GetAllTracks()
                 .OrderBy(t => t.Name)
                 .Select(t => new { t.TrackId, t.Name })
                 .ToList();
@@ -46,9 +54,7 @@ namespace MusicLibrary.UI
 
         private void LoadFeatures()
         {
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
-            var features = context.LyricsFeatures.FirstOrDefault(a => a.TrackId == _trackId);
+            var features = _lyricsFeaturesService.GetByTrackId(_trackId!);
 
             if (features == null)
             {
@@ -99,9 +105,7 @@ namespace MusicLibrary.UI
 
             string trackId = cmbTrack.SelectedValue.ToString()!;
 
-            using var context = new AppDbContextFactory().CreateDbContext(Array.Empty<string>());
-
-            var features = context.LyricsFeatures.FirstOrDefault(a => a.TrackId == trackId);
+            LyricsFeatures? features = _lyricsFeaturesService.GetByTrackId(trackId);
 
             if (!_isEdit && features != null)
             {
@@ -116,10 +120,7 @@ namespace MusicLibrary.UI
             }
 
             if (features == null)
-            {
                 features = new LyricsFeatures { TrackId = trackId };
-                context.LyricsFeatures.Add(features);
-            }
 
             features.MeanSyllablesWord = meanSyllablesWord;
             features.MeanWordsSentence = meanWordsSentence;
@@ -128,7 +129,10 @@ namespace MusicLibrary.UI
             features.SentenceSimilarity = sentenceSimilarity;
             features.VocabularyWealth = vocabularyWealth;
 
-            context.SaveChanges();
+            if (_isEdit)
+                _lyricsFeaturesService.Update(features);
+            else
+                _lyricsFeaturesService.Add(features);
 
             MessageBox.Show("Текстові характеристики збережено.");
             DialogResult = DialogResult.OK;
